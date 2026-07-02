@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Silverdale Tracker</title>
+<style>
+  :root {
+    --ink: #1c2430;
+    --ink-soft: #5a6676;
+    --paper: #f7f8f9;
+    --card: #ffffff;
+    --line: #dde2e8;
+    --action: #0f5c46;      /* deep ledger green: approvals, money-in-order */
+    --action-soft: #e7f2ee;
+    --warn: #9a4a12;
+    --warn-soft: #fdf0e5;
+    --danger: #8c1d2f;
+    --danger-soft: #f9e9ec;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: "Segoe UI", -apple-system, sans-serif;
+    background: var(--paper); color: var(--ink);
+    font-size: 14px; line-height: 1.45;
+  }
+  header {
+    background: var(--ink); color: #fff;
+    padding: 14px 24px; display: flex; align-items: baseline; gap: 16px;
+  }
+  header h1 { font-size: 16px; font-weight: 600; letter-spacing: .02em; }
+  header .sub { color: #9fb0c2; font-size: 12px; }
+  nav { background: var(--card); border-bottom: 1px solid var(--line);
+        display: flex; padding: 0 24px; }
+  nav button {
+    background: none; border: none; border-bottom: 2px solid transparent;
+    padding: 12px 16px; font-size: 13px; font-weight: 600; color: var(--ink-soft);
+    cursor: pointer;
+  }
+  nav button.active { color: var(--ink); border-bottom-color: var(--action); }
+  nav button .badge {
+    background: var(--warn); color: #fff; border-radius: 9px;
+    padding: 1px 7px; font-size: 11px; margin-left: 6px;
+  }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 60px; }
+  .banner {
+    background: var(--warn-soft); border: 1px solid #e8c9a8; color: var(--warn);
+    padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-weight: 600;
+  }
+  .card { background: var(--card); border: 1px solid var(--line);
+          border-radius: 8px; padding: 16px; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase;
+       letter-spacing: .06em; color: var(--ink-soft);
+       padding: 8px 10px; border-bottom: 2px solid var(--line); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .flag { display: block; background: var(--danger-soft); color: var(--danger);
+          border-radius: 4px; padding: 2px 8px; font-size: 12px; margin: 2px 0; }
+  .note-ok { color: var(--action); font-size: 12px; }
+  .note-warn { color: var(--warn); font-size: 12px; }
+  button.act {
+    border: 1px solid var(--line); background: var(--card); border-radius: 5px;
+    padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; margin: 2px;
+  }
+  button.approve { background: var(--action); border-color: var(--action); color: #fff; }
+  button.reject { color: var(--danger); }
+  input, select {
+    border: 1px solid var(--line); border-radius: 4px; padding: 5px 7px;
+    font-size: 13px; width: 100%; font-family: inherit;
+  }
+  input.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .fields-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }
+  .fields-grid label { font-size: 11px; color: var(--ink-soft); display: block; margin-bottom: 2px; }
+  .bar-track { background: var(--paper); border: 1px solid var(--line);
+               border-radius: 4px; height: 14px; width: 160px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--action); }
+  .bar-fill.over { background: var(--danger); }
+  .totals-strip { display: flex; gap: 28px; padding: 4px 0 14px; }
+  .totals-strip .t-label { font-size: 11px; text-transform: uppercase;
+                           letter-spacing: .06em; color: var(--ink-soft); }
+  .totals-strip .t-val { font-size: 22px; font-weight: 700;
+                         font-variant-numeric: tabular-nums; }
+  .empty { color: var(--ink-soft); padding: 30px; text-align: center; }
+  h2 { font-size: 15px; margin-bottom: 10px; }
+  .filename { font-weight: 600; }
+  .path { font-size: 11px; color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Silverdale Crossing — Cost &amp; Claim Tracker</h1>
+  <span class="sub">31 Blanc Road · WFT · the folder is the store, this is the working view</span>
+</header>
+<nav>
+  <button id="tab-approval" class="active" onclick="show('approval')">For Approval<span class="badge" id="pending-badge" style="display:none"></span></button>
+  <button id="tab-invoices" onclick="show('invoices')">Invoices</button>
+  <button id="tab-dashboard" onclick="show('dashboard')">Dashboard</button>
+</nav>
+<main>
+  <div id="view-approval"></div>
+  <div id="view-invoices" style="display:none"></div>
+  <div id="view-dashboard" style="display:none"></div>
+</main>
+
+<script>
+const fmt = n => n == null ? "" : Number(n).toLocaleString("en-NZ", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+let parties = [], costItems = [];
+
+async function api(path, opts) {
+  const r = await fetch("/api" + path, opts);
+  if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || r.statusText); }
+  return r.json();
+}
+
+function show(name) {
+  for (const v of ["approval", "invoices", "dashboard"]) {
+    document.getElementById("view-" + v).style.display = v === name ? "" : "none";
+    document.getElementById("tab-" + v).classList.toggle("active", v === name);
+  }
+  if (name === "approval") loadApproval();
+  if (name === "invoices") loadInvoices();
+  if (name === "dashboard") loadDashboard();
+}
+
+// ---------- For Approval ----------
+async function loadApproval() {
+  [parties, costItems] = await Promise.all([api("/parties"), api("/cost-items")]);
+  const items = await api("/staging?status=pending");
+  const badge = document.getElementById("pending-badge");
+  badge.style.display = items.length ? "" : "none";
+  badge.textContent = items.length;
+  const el = document.getElementById("view-approval");
+  if (!items.length) { el.innerHTML = '<div class="card empty">Nothing waiting. The agent stages new files here after each scan.</div>'; return; }
+  el.innerHTML = items.map(renderStagingCard).join("");
+}
+
+function partySelect(id, selected) {
+  return `<select id="party-${id}"><option value="">— select supplier —</option>` +
+    parties.map(p => `<option value="${p.id}" ${p.id === selected ? "selected" : ""}>${p.name}</option>`).join("") + `</select>`;
+}
+function costSelect(id) {
+  return `<select id="cost-${id}"><option value="">— link to budget line —</option>` +
+    costItems.map(c => `<option value="${c.id}">${c.code ? c.code + " · " : ""}${c.description}</option>`).join("") + `</select>`;
+}
+
+function renderStagingCard(item) {
+  const f = item.extracted_fields || {};
+  const flags = (item.flags || []).map(x => `<span class="flag">${x}</span>`).join("");
+  const xero = item.xero_match_note
+    ? `<div class="${item.xero_match_id ? "note-ok" : "note-warn"}">${item.xero_match_note}</div>` : "";
+  if (item.suggested_type !== "invoice") {
+    return `<div class="card">
+      <span class="filename">${item.filename}</span> <span class="path">${item.sharepoint_path || ""}</span>
+      <div class="note-warn">Unclassified — link it manually or reject. Full classification arrives in v2.</div>
+      ${flags}
+      <button class="act reject" onclick="reject(${item.id})">Reject</button>
+    </div>`;
+  }
+  return `<div class="card" id="card-${item.id}">
+    <span class="filename">${item.filename}</span>
+    <span class="path">invoice · agent confidence ${Math.round((item.confidence || 0) * 100)}%</span>
+    ${xero}${flags}
+    <div class="fields-grid">
+      <div><label>Supplier</label>${partySelect(item.id, item.suggested_party_id)}</div>
+      <div><label>Invoice number</label><input id="f-${item.id}-invoice_number" value="${f.invoice_number || ""}"></div>
+      <div><label>Invoice date</label><input id="f-${item.id}-invoice_date" value="${f.invoice_date || ""}" placeholder="YYYY-MM-DD"></div>
+      <div><label>Due date</label><input id="f-${item.id}-due_date" value="${f.due_date || ""}" placeholder="YYYY-MM-DD"></div>
+      <div><label>Subtotal (excl GST)</label><input class="num" id="f-${item.id}-subtotal" value="${f.subtotal ?? ""}"></div>
+      <div><label>GST</label><input class="num" id="f-${item.id}-gst" value="${f.gst ?? ""}"></div>
+      <div><label>Total (incl GST)</label><input class="num" id="f-${item.id}-total" value="${f.total ?? ""}"></div>
+      <div><label>Budget line</label>${costSelect(item.id)}</div>
+    </div>
+    <button class="act approve" onclick="approve(${item.id})">Approve into register</button>
+    <button class="act reject" onclick="reject(${item.id})">Reject</button>
+  </div>`;
+}
+
+async function approve(id) {
+  const g = k => document.getElementById(`f-${id}-${k}`)?.value || null;
+  const num = k => { const v = g(k); return v === null || v === "" ? null : Number(v); };
+  const payload = {
+    fields: {
+      invoice_number: g("invoice_number"), invoice_date: g("invoice_date"),
+      due_date: g("due_date"), subtotal: num("subtotal"), gst: num("gst"), total: num("total"),
+    },
+    party_id: Number(document.getElementById(`party-${id}`).value) || null,
+    cost_item_id: Number(document.getElementById(`cost-${id}`).value) || null,
+  };
+  try { await api(`/staging/${id}/approve`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)}); loadApproval(); }
+  catch (e) { alert(e.message); }
+}
+
+async function reject(id) {
+  const reason = prompt("Reason for rejecting (goes to the audit log):");
+  if (!reason) return;
+  await api(`/staging/${id}/reject`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({reason})});
+  loadApproval();
+}
+
+// ---------- Invoices ----------
+async function loadInvoices() {
+  const rows = await api("/invoices");
+  const el = document.getElementById("view-invoices");
+  if (!rows.length) { el.innerHTML = '<div class="card empty">No invoices in the register yet. Approve staged items to populate it.</div>'; return; }
+  el.innerHTML = `<div class="card"><h2>Invoice register</h2><table>
+    <tr><th>Supplier</th><th>Number</th><th>Date</th><th class="num">Excl GST</th><th class="num">Incl GST</th><th>Budget line</th><th>Status</th><th>Approved by</th></tr>
+    ${rows.map(r => `<tr>
+      <td>${r.party_name || "—"}</td><td>${r.invoice_number}</td><td>${r.invoice_date || ""}</td>
+      <td class="num">${fmt(r.subtotal)}</td><td class="num">${fmt(r.total)}</td>
+      <td>${r.cost_item_desc || '<span class="note-warn">unlinked</span>'}</td>
+      <td>${r.status}</td><td>${r.approved_by || ""}</td></tr>`).join("")}
+  </table></div>`;
+}
+
+// ---------- Dashboard ----------
+async function loadDashboard() {
+  const d = await api("/dashboard");
+  const el = document.getElementById("view-dashboard");
+  const s = d.staging;
+  const banner = s.pending_count
+    ? `<div class="banner">Figures exclude ${s.pending_count} unapproved item(s)${s.pending_invoice_total ? ` totalling $${fmt(s.pending_invoice_total)} incl GST` : ""}. Oldest has waited since ${s.oldest_pending}. Clear the queue to keep this view honest.</div>` : "";
+  const unlinked = d.unlinked_invoices
+    ? `<div class="banner">${d.unlinked_invoices} approved invoice(s) not linked to a budget line, they are missing from the lines below.</div>` : "";
+  const rows = d.lines.map(l => {
+    const pct = l.budget_amount ? Math.min(100, (l.invoiced / l.budget_amount) * 100) : 0;
+    const over = l.invoiced > (l.budget_amount || 0);
+    return `<tr>
+      <td>${l.code || ""}</td><td>${l.description}<div class="path">${l.party_name || ""} · ${l.phase}</div></td>
+      <td class="num">${fmt(l.budget_amount)}</td>
+      <td class="num">${fmt(l.invoiced)}</td>
+      <td class="num">${fmt(l.paid)}</td>
+      <td class="num" style="${over ? "color:var(--danger);font-weight:700" : ""}">${fmt(l.remaining)}</td>
+      <td><div class="bar-track"><div class="bar-fill ${over ? "over" : ""}" style="width:${pct}%"></div></div></td>
+    </tr>`;
+  }).join("");
+  el.innerHTML = banner + unlinked + `<div class="card">
+    <div class="totals-strip">
+      <div><div class="t-label">Budget (excl GST)</div><div class="t-val">$${fmt(d.totals.budget)}</div></div>
+      <div><div class="t-label">Invoiced</div><div class="t-val">$${fmt(d.totals.invoiced)}</div></div>
+      <div><div class="t-label">Paid</div><div class="t-val">$${fmt(d.totals.paid)}</div></div>
+      <div><div class="t-label">Remaining</div><div class="t-val">$${fmt(d.totals.budget - d.totals.invoiced)}</div></div>
+    </div>
+    <table>
+      <tr><th>Code</th><th>Budget line</th><th class="num">Budget</th><th class="num">Invoiced</th><th class="num">Paid</th><th class="num">Remaining</th><th>Progress</th></tr>
+      ${rows || '<tr><td colspan="7" class="empty">No budget lines yet. Key in the consultant fee agreements first, that is the backfill floor.</td></tr>'}
+    </table></div>`;
+}
+
+show("approval");
+</script>
+</body>
+</html>

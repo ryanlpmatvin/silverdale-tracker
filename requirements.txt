@@ -1,0 +1,6 @@
+fastapi>=0.110
+uvicorn>=0.29
+anthropic>=0.40
+msal>=1.28
+requests>=2.31
+pydantic>=2.6
