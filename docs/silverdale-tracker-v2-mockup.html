@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Silverdale Tracker — v2 preview</title>
+<style>
+  :root {
+    --ink: #1c2430;
+    --ink-soft: #5a6676;
+    --paper: #f7f8f9;
+    --card: #ffffff;
+    --line: #dde2e8;
+    --line-strong: #c5cdd6;
+    --action: #0f5c46;
+    --action-soft: #e7f2ee;
+    --warn: #9a4a12;
+    --warn-soft: #fdf0e5;
+    --danger: #8c1d2f;
+    --danger-soft: #f9e9ec;
+    --info: #1e4e77;
+    --info-soft: #e6eef6;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Segoe UI", -apple-system, sans-serif; background: var(--paper); color: var(--ink); font-size: 14px; line-height: 1.45; }
+  .demo-strip { background:#fff3cd;border-bottom:1px solid #e0c88a;color:#7a5a10;padding:8px 24px;font-size:12px;font-weight:600;text-align:center; }
+  header { background: var(--ink); color: #fff; padding: 14px 24px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 16px; font-weight: 600; letter-spacing: .02em; }
+  header .sub { color: #9fb0c2; font-size: 12px; }
+  header .spacer { flex: 1; }
+  header .health { color: #cfe1d6; font-size: 12px; }
+  header .health b { color: #fff; font-weight: 600; }
+  nav { background: var(--card); border-bottom: 1px solid var(--line); display: flex; padding: 0 24px; overflow-x: auto; }
+  nav .group { display: flex; }
+  nav .group + .group { border-left: 1px solid var(--line); margin-left: 8px; padding-left: 8px; }
+  nav button { background: none; border: none; border-bottom: 2px solid transparent; padding: 12px 14px; font-size: 13px; font-weight: 600; color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
+  nav button:hover { color: var(--ink); }
+  nav button.active { color: var(--ink); border-bottom-color: var(--action); }
+  nav button .badge { background: var(--warn); color: #fff; border-radius: 9px; padding: 1px 7px; font-size: 11px; margin-left: 6px; }
+  nav button.secondary { color: #8996a4; }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 60px; }
+  h2 { font-size: 15px; margin-bottom: 10px; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); margin: 4px 0 8px; }
+  .banner { background: var(--warn-soft); border: 1px solid #e8c9a8; color: var(--warn); padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-weight: 600; }
+  .banner.ok { background: var(--action-soft); border-color: #b6d7cb; color: var(--action); }
+  .banner.info { background: var(--info-soft); border-color: #c2d3e4; color: var(--info); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 14px; }
+  .card .card-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; gap: 12px; }
+  .card .card-h .actions { display: flex; gap: 6px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); padding: 8px 10px; border-bottom: 2px solid var(--line); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.small, th.small { font-size: 12px; color: var(--ink-soft); }
+  .flag { display: inline-block; background: var(--danger-soft); color: var(--danger); border-radius: 4px; padding: 2px 8px; font-size: 12px; margin: 2px 4px 2px 0; }
+  .tag { display: inline-block; border-radius: 4px; padding: 2px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .tag-ok    { background: var(--action-soft); color: var(--action); }
+  .tag-warn  { background: var(--warn-soft);   color: var(--warn); }
+  .tag-bad   { background: var(--danger-soft); color: var(--danger); }
+  .tag-info  { background: var(--info-soft);   color: var(--info); }
+  .tag-neutral { background: #eef1f4; color: var(--ink-soft); }
+  .note-ok { color: var(--action); font-size: 12px; }
+  .note-warn { color: var(--warn); font-size: 12px; }
+  .path { font-size: 11px; color: var(--ink-soft); }
+  button.act { border: 1px solid var(--line-strong); background: var(--card); border-radius: 5px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; margin: 2px; color: var(--ink); }
+  button.act:hover { border-color: var(--ink-soft); }
+  button.approve { background: var(--action); border-color: var(--action); color: #fff; }
+  button.approve:hover { background: #0d4d3b; }
+  button.reject { color: var(--danger); }
+  button.ghost { background: transparent; border-color: transparent; color: var(--info); padding: 4px 8px; }
+  input, select { border: 1px solid var(--line-strong); border-radius: 4px; padding: 5px 7px; font-size: 13px; width: 100%; font-family: inherit; background:#fff; }
+  input.num { text-align: right; font-variant-numeric: tabular-nums; }
+  input.inline { width: 110px; padding: 3px 6px; }
+  .fields-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }
+  .fields-grid label { font-size: 11px; color: var(--ink-soft); display: block; margin-bottom: 2px; }
+  .bar-track { background: var(--paper); border: 1px solid var(--line); border-radius: 4px; height: 14px; width: 160px; overflow: hidden; position: relative; }
+  .bar-fill { height: 100%; background: var(--action); }
+  .bar-fill.warn { background: var(--warn); }
+  .bar-fill.over { background: var(--danger); }
+  .totals-strip { display: flex; gap: 28px; padding: 4px 0 14px; flex-wrap: wrap; }
+  .totals-strip .t { min-width: 140px; }
+  .totals-strip .t-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); }
+  .totals-strip .t-val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .totals-strip .t-sub { font-size: 11px; color: var(--ink-soft); }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+  .kpi .k-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); }
+  .kpi .k-val { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .kpi .k-sub { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+  .kpi.warn .k-val { color: var(--warn); }
+  .kpi.danger .k-val { color: var(--danger); }
+  .kpi.ok .k-val { color: var(--action); }
+  .empty { color: var(--ink-soft); padding: 30px; text-align: center; }
+  details { margin: 0; }
+  details > summary { cursor: pointer; list-style: none; padding: 6px 0; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary .caret::before { content: "▸ "; color: var(--ink-soft); }
+  details[open] > summary .caret::before { content: "▾ "; }
+  .inline-actions { display: flex; gap: 4px; }
+  .sub-table th { font-size: 10px; padding: 4px 6px; }
+  .sub-table td { padding: 5px 6px; font-size: 12px; }
+  .phase-row td { background: #f2f4f7; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: .05em; color: var(--ink-soft); }
+  .phase-row td.num { color: var(--ink); }
+  .prog-gantt { display: grid; grid-template-columns: 200px 1fr; gap: 6px; align-items: center; margin-bottom: 4px; }
+  .prog-gantt .lbl { font-size: 12px; }
+  .prog-gantt .track { position: relative; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; height: 20px; }
+  .prog-gantt .bar { position: absolute; top: 2px; height: 16px; border-radius: 2px; }
+  .prog-gantt .bar.baseline { background: #c5cdd6; top: 3px; height: 6px; }
+  .prog-gantt .bar.current  { background: var(--action); top: 11px; height: 6px; }
+  .prog-gantt .bar.current.delay { background: var(--warn); }
+  .checklist { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 24px; }
+  .checkline { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dotted var(--line); }
+  .checkline .lbl { flex: 1; font-size: 13px; }
+  .checkline .lbl .path { display: block; margin-top: 1px; }
+  .breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
+  .breakdown .cell { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+  .breakdown .cell .b-label { font-size: 11px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .04em; }
+  .breakdown .cell .b-val { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="demo-strip">
+  DEMO PREVIEW — visual mockup only, no server. Data is illustrative; buttons and editable fields are read-only or local.
+</div>
+<header>
+  <h1>Silverdale Crossing — Cost &amp; Claim Tracker</h1>
+  <span class="sub">31 Blanc Road · WFT · project code SLV</span>
+  <span class="spacer"></span>
+  <span class="health">Phase: <b>Construction</b> · Programme: <b>+14 days</b> · Contingency: <b>68% remaining</b></span>
+</header>
+<nav id="nav"></nav>
+<main>
+  <div id="view"></div>
+</main>
+
+<script>
+// ============================================================================
+// Sample data
+// ============================================================================
+const PROJECT = {
+  name: "Silverdale Crossing, 31 Blanc Road",
+  client: "WFT",
+  code: "SLV",
+  contract_sum: 2_820_000,
+  original_budget: 3_320_000,
+  contingency_pool: 175_000,
+};
+
+// Budget lines grouped by phase
+const LINES = [
+  // Design / RC / consents
+  { code: "RC-01", desc: "TDCG — planning, RC application and AEE",  phase: "Design & consents",  party: "TDCG",           original: 28_500, variations: 0,      invoiced: 13_150, paid: 8_250,   ctc: 4_800 },
+  { code: "RC-02", desc: "CIVIX — civil engineering RC design",       phase: "Design & consents",  party: "CIVIX",          original: 42_000, variations: 0,      invoiced: 26_000, paid: 16_200,  ctc: 12_000 },
+  { code: "RC-03", desc: "Gibb & Ritchie — surveying",                phase: "Design & consents",  party: "Gibb & Ritchie", original: 9_800,  variations: 0,      invoiced: 4_600,  paid: 4_600,   ctc: 3_500 },
+  { code: "RC-04", desc: "Barkers — architecture (schematic → detailed)", phase: "Design & consents", party: "Barkers",  original: 65_000, variations: 8_500,  invoiced: 22_500, paid: 0,       ctc: 46_000 },
+  { code: "RC-05", desc: "Team Traffic — traffic engineering",        phase: "Design & consents",  party: "Team Traffic",   original: 6_500,  variations: 0,      invoiced: 6_500,  paid: 0,       ctc: 0 },
+  { code: "RC-06", desc: "Stantec — fire engineering",                phase: "Design & consents",  party: "Stantec",        original: 8_200,  variations: 0,      invoiced: 0,      paid: 0,       ctc: 8_200 },
+  { code: "RC-07", desc: "Nova Flowtec — hydrant flow testing",       phase: "Design & consents",  party: "Nova Flowtec",   original: 2_400,  variations: 0,      invoiced: 0,      paid: 0,       ctc: 2_400 },
+  // Statutory
+  { code: "CN-01", desc: "Council consent fees & development contributions", phase: "Statutory", party: "Auckland Council", original: 82_000, variations: 0, invoiced: 41_500, paid: 41_500, ctc: 40_500 },
+  { code: "CN-02", desc: "Watercare connection fees",                 phase: "Statutory",           party: "Watercare",      original: 24_000, variations: 0,      invoiced: 12_000, paid: 12_000,  ctc: 12_000 },
+  // Site / enabling
+  { code: "SITE-01", desc: "Site establishment & fencing",            phase: "Enabling",            party: "Kalmar Construction", original: 46_000, variations: 0, invoiced: 46_000, paid: 46_000, ctc: 0 },
+  { code: "SITE-02", desc: "Demolition & clearance",                  phase: "Enabling",            party: "McMahon Demolition",  original: 68_000, variations: 3_200, invoiced: 71_200, paid: 71_200, ctc: 0 },
+  // Main construction
+  { code: "CON-01", desc: "Main contract — Kalmar Construction",      phase: "Construction",        party: "Kalmar Construction", original: 2_620_000, variations: 42_000, invoiced: 925_000, paid: 477_000, ctc: 1_737_000 },
+  { code: "CON-02", desc: "Piling — Piletech (nominated subbie)",     phase: "Construction",        party: "Piletech",       original: 148_000, variations: 28_500, invoiced: 176_500, paid: 148_000, ctc: 0 },
+  { code: "CON-03", desc: "Retaining walls",                          phase: "Construction",        party: "RetainCo",       original: 92_000, variations: 0, invoiced: 0,      paid: 0,       ctc: 92_000 },
+  { code: "UT-01",  desc: "Vector — power supply connection",         phase: "Construction",        party: "Vector",         original: 34_000, variations: 0, invoiced: 0,      paid: 0,       ctc: 34_000 },
+  // PM
+  { code: "PM-01",  desc: "Project management — Matvin",              phase: "Project management",  party: "Matvin",         original: 118_000, variations: 0, invoiced: 62_000, paid: 44_000,  ctc: 56_000 },
+  // Contingency (tracked as a line so it shows in the plan; the pool balance is the source of truth)
+  { code: "CNT-01", desc: "Contingency (pool)",                       phase: "Contingency",         party: "—",              original: 175_000, variations: -56_200, invoiced: 0, paid: 0,   ctc: 118_800, is_contingency: true },
+];
+
+// Invoices (register)
+const INVOICES = [
+  { number: "TDCG-4471",   party: "TDCG",           line: "RC-01",  date: "2026-05-14", subtotal: 8_250,   total: 9_487.50,  status: "paid",     paid_date: "2026-06-01", drawdown: "DD-01" },
+  { number: "TDCG-4489",   party: "TDCG",           line: "RC-01",  date: "2026-06-11", subtotal: 4_900,   total: 5_635,     status: "approved", paid_date: null,         drawdown: "DD-03" },
+  { number: "CVX-2026-118",party: "CIVIX",          line: "RC-02",  date: "2026-05-28", subtotal: 16_200,  total: 18_630,    status: "paid",     paid_date: "2026-06-15", drawdown: "DD-02" },
+  { number: "CVX-2026-133",party: "CIVIX",          line: "RC-02",  date: "2026-06-22", subtotal: 9_800,   total: 11_270,    status: "approved", paid_date: null,         drawdown: "DD-03" },
+  { number: "GR-8842",     party: "Gibb & Ritchie", line: "RC-03",  date: "2026-05-02", subtotal: 4_600,   total: 5_290,     status: "paid",     paid_date: "2026-05-20", drawdown: "DD-01" },
+  { number: "BKR-2026-041",party: "Barkers",        line: "RC-04",  date: "2026-06-04", subtotal: 22_500,  total: 25_875,    status: "approved", paid_date: null,         drawdown: "DD-03" },
+  { number: "TT-2026-77",  party: "Team Traffic",   line: "RC-05",  date: "2026-06-18", subtotal: 6_500,   total: 7_475,     status: "approved", paid_date: null,         drawdown: "DD-03" },
+  { number: "AC-DC-88221", party: "Auckland Council", line: "CN-01", date: "2026-04-02", subtotal: 41_500, total: 41_500,    status: "paid",     paid_date: "2026-04-12", drawdown: "DD-01" },
+  { number: "WC-CN-4451",  party: "Watercare",      line: "CN-02",  date: "2026-04-18", subtotal: 12_000,  total: 13_800,    status: "paid",     paid_date: "2026-05-01", drawdown: "DD-01" },
+  { number: "KAL-SITE-01", party: "Kalmar Construction", line: "SITE-01", date: "2026-04-24", subtotal: 46_000, total: 52_900, status: "paid", paid_date: "2026-05-10", drawdown: "DD-02" },
+  { number: "MCM-DEM-19",  party: "McMahon Demolition", line: "SITE-02", date: "2026-05-06", subtotal: 71_200, total: 81_880, status: "paid", paid_date: "2026-05-22", drawdown: "DD-02" },
+  { number: "KAL-PC01",    party: "Kalmar Construction", line: "CON-01", date: "2026-05-31", subtotal: 172_000, total: 197_800, status: "paid", paid_date: "2026-06-20", drawdown: "DD-02", claim: "PC-01" },
+  { number: "KAL-PC02",    party: "Kalmar Construction", line: "CON-01", date: "2026-06-30", subtotal: 305_000, total: 350_750, status: "paid", paid_date: "2026-07-18", drawdown: "DD-03", claim: "PC-02" },
+  { number: "KAL-PC03",    party: "Kalmar Construction", line: "CON-01", date: "2026-07-19", subtotal: 448_000, total: 515_200, status: "approved", paid_date: null,     drawdown: null,    claim: "PC-03" },
+  { number: "PT-8814",     party: "Piletech",       line: "CON-02", date: "2026-05-30", subtotal: 148_000, total: 170_200,   status: "paid",     paid_date: "2026-06-25", drawdown: "DD-02" },
+  { number: "PT-8901",     party: "Piletech",       line: "CON-02", date: "2026-07-04", subtotal: 28_500,  total: 32_775,    status: "approved", paid_date: null,         drawdown: null,    variation: "VO-001" },
+  { number: "MTV-Q225",    party: "Matvin",         line: "PM-01",  date: "2026-06-30", subtotal: 44_000,  total: 50_600,    status: "paid",     paid_date: "2026-07-14", drawdown: "DD-03" },
+  { number: "MTV-M726",    party: "Matvin",         line: "PM-01",  date: "2026-07-15", subtotal: 18_000,  total: 20_700,    status: "approved", paid_date: null,         drawdown: null },
+];
+
+// Drawdowns
+const DRAWDOWNS = [
+  { code: "DD-01", period: "Feb–Apr 2026", drawn_on: "2026-05-05", amount: 85_000,  status: "settled", note: "Consultants + statutory Q1" },
+  { code: "DD-02", period: "Apr–May 2026", drawn_on: "2026-06-08", amount: 573_500, status: "settled", note: "Site est · demo · piling · PC-01" },
+  { code: "DD-03", period: "Jun 2026",     drawn_on: "2026-07-10", amount: 501_000, status: "settled", note: "PC-02 · design accruals · PM" },
+  { code: "DD-04", period: "Jul 2026",     drawn_on: null,          amount: 568_675, status: "assembling", note: "PC-03 + VO-001 piling + PM July — not yet submitted to funder" },
+];
+
+// Main contractor payment claims (NZ CCA)
+const CLAIMS = [
+  { code: "PC-01", contractor: "Kalmar Construction", claim_date: "2026-05-25", claimed: 185_000, certified: 172_000, deducted: 13_000, note: "Materials on site adjustment", ps_status: "certified", paid: true, paid_date: "2026-06-20", drawdown: "DD-02" },
+  { code: "PC-02", contractor: "Kalmar Construction", claim_date: "2026-06-25", claimed: 312_000, certified: 305_000, deducted: 7_000,  note: "Retention held per contract", ps_status: "certified", paid: true, paid_date: "2026-07-18", drawdown: "DD-03" },
+  { code: "PC-03", contractor: "Kalmar Construction", claim_date: "2026-07-19", claimed: 462_000, certified: 448_000, deducted: 14_000, note: "Rework line-item queried; balance certified", ps_status: "assessing", paid: false, paid_date: null, drawdown: null, due: "2026-08-02" },
+];
+
+// Variations
+const VARIATIONS = [
+  { code: "VO-001", desc: "Additional piling — encountered soft ground east side",   party: "Piletech",     line: "CON-02", amount: 28_500, status: "approved", source: "contingency", raised: "2026-06-14", instructed_by: "Ryan (Matvin PM)" },
+  { code: "VO-002", desc: "Façade upgrade to Aluminium composite (client-directed)", party: "Kalmar Construction", line: "CON-01", amount: 42_000, status: "approved", source: "added_to_budget", raised: "2026-06-28", instructed_by: "WFT" },
+  { code: "VO-003", desc: "Retaining wall design change to save 3 weeks",            party: "RetainCo",     line: "CON-03", amount: 18_200, status: "pending",  source: "contingency", raised: "2026-07-16", instructed_by: "Ryan (Matvin PM)" },
+  { code: "VO-004", desc: "Additional demolition — buried tank",                    party: "McMahon Demolition", line: "SITE-02", amount: 3_200, status: "approved", source: "contingency", raised: "2026-05-02", instructed_by: "Ryan (Matvin PM)" },
+  { code: "VO-005", desc: "Extra Barkers site attendance for façade coordination",  party: "Barkers",      line: "RC-04",  amount: 8_500,  status: "approved", source: "contingency", raised: "2026-06-30", instructed_by: "Ryan (Matvin PM)" },
+];
+
+// Programme — baseline vs current
+const PROGRAMME_BASELINE = "Baseline programme rev A — issued 2026-02-14 (Kalmar)";
+const PROGRAMME_CURRENT  = "Current programme rev C — issued 2026-07-08 (Kalmar)";
+// Positions are month indices (0 = Feb 2026, 11 = Jan 2027)
+const MONTHS = ["Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec","Jan '27","Feb '27"];
+const ACTIVITIES = [
+  { name: "Design & RC",         base: [0, 3],  curr: [0, 3],  delay: 0 },
+  { name: "Building consent",    base: [3, 5],  curr: [3, 5.5],  delay: 14, note: "Council RFI cycle +2 weeks" },
+  { name: "Site establishment",  base: [2, 3],  curr: [2, 3],  delay: 0 },
+  { name: "Demolition",          base: [2, 3],  curr: [2, 3.5], delay: 10, note: "Buried tank (see VO-004)" },
+  { name: "Piling",              base: [3, 4],  curr: [3, 4.5], delay: 14, note: "Soft ground east side (see VO-001)" },
+  { name: "Foundations",         base: [4, 5],  curr: [4.5, 5.5], delay: 14 },
+  { name: "Structure",           base: [5, 8],  curr: [5.5, 8.5], delay: 14 },
+  { name: "Envelope & façade",   base: [7, 10], curr: [7.5, 10.5], delay: 14 },
+  { name: "Fit-out & services",  base: [8, 11], curr: [8.5, 11.5], delay: 14 },
+  { name: "Commissioning & CCC", base: [10, 11],curr: [10.5, 11.5], delay: 14 },
+  { name: "Practical completion",base: [11, 11.2], curr: [11.5, 11.7], delay: 14 },
+];
+
+// Completion documentation
+const COMPLETION = [
+  { group: "Statutory approvals", items: [
+    { name: "Resource consent",             ref: "RC-2026-04812", status: "granted",  received: "2026-04-10" },
+    { name: "Building consent",             ref: "BC-2026-01234", status: "granted",  received: "2026-05-22" },
+    { name: "Section 224(c) certificate",   ref: "—",             status: "not_due",  received: null },
+    { name: "Code Compliance Certificate (CCC)", ref: "—",        status: "not_due",  received: null },
+  ]},
+  { group: "Producer statements — design (PS1)", items: [
+    { name: "PS1 Architecture — Barkers",   ref: "PS1-BKR-001",   status: "received", received: "2026-05-14" },
+    { name: "PS1 Civil — CIVIX",            ref: "PS1-CVX-001",   status: "received", received: "2026-05-16" },
+    { name: "PS1 Structural — Holmes",      ref: "PS1-HLM-001",   status: "received", received: "2026-05-18" },
+    { name: "PS1 Fire — Stantec",           ref: "PS1-STN-001",   status: "outstanding", received: null, note: "Chased 2026-07-15" },
+    { name: "PS1 Geotech — TDCG",           ref: "PS1-TDC-001",   status: "received", received: "2026-05-11" },
+  ]},
+  { group: "Producer statements — review (PS2)", items: [
+    { name: "PS2 Structural review",        ref: "PS2-HLM-001",   status: "received", received: "2026-05-20" },
+    { name: "PS2 Fire review",              ref: "—",             status: "outstanding", received: null },
+  ]},
+  { group: "Producer statements — construction (PS3/PS4)", items: [
+    { name: "PS3 Piling — Piletech",        ref: "PS3-PT-001",    status: "received",    received: "2026-06-28" },
+    { name: "PS3 Foundations",              ref: "—",             status: "in_progress", received: null },
+    { name: "PS3 Structural steel",         ref: "—",             status: "not_due",     received: null },
+    { name: "PS4 Design review — Barkers",  ref: "—",             status: "not_due",     received: null },
+    { name: "PS4 Design review — CIVIX",    ref: "—",             status: "not_due",     received: null },
+  ]},
+  { group: "Warranties & manuals", items: [
+    { name: "Waterproofing warranty",       ref: "—",             status: "not_due",     received: null },
+    { name: "Roofing warranty",             ref: "—",             status: "not_due",     received: null },
+    { name: "M&E O&M manuals",              ref: "—",             status: "not_due",     received: null },
+    { name: "As-builts (civil)",            ref: "—",             status: "in_progress", received: null },
+  ]},
+];
+
+// Staging (for the demoted For Approval tab)
+const STAGING = [
+  { id: 1, filename: "TDCG-4512-consent-response.pdf", suggested_type: "invoice", suggested_party_id: 1, confidence: 0.97,
+    extracted: { invoice_number: "TDCG-4512", invoice_date: "2026-07-15", due_date: "2026-08-14", subtotal: 3600, gst: 540, total: 4140 },
+    xero_match: "Matched Xero draft bill INV-TDCG-4512 ($4,140.00). Numbers agree.", flags: [] },
+  { id: 2, filename: "CIVIX-149-civils-final.pdf", suggested_type: "invoice", suggested_party_id: 2, confidence: 0.94,
+    extracted: { invoice_number: "CVX-2026-149", invoice_date: "2026-07-18", due_date: "2026-08-17", subtotal: 18500, gst: 2775, total: 21275 },
+    xero_match: "No matching Xero bill found. Xero may lag by 1-2 days.",
+    flags: ["Would push CIVIX invoiced ($44,500) over budget ($42,000) by $2,500.", "Third CIVIX invoice this month, worth checking against fee agreement schedule."] },
+  { id: 3, filename: "Barkers-041-schematic-copy.pdf", suggested_type: "invoice", suggested_party_id: 4, confidence: 0.88,
+    extracted: { invoice_number: "BKR-2026-041", invoice_date: "2026-06-04", due_date: "2026-07-04", subtotal: 22500, gst: 3375, total: 25875 },
+    xero_match: "Matches Xero PAID bill INV-BKR-041 ($25,875.00) — already reconciled.",
+    flags: ["Same supplier + invoice number already in register (approved 2 days ago). Likely duplicate."] },
+  { id: 4, filename: "Council-preapp-notes-July.pdf", suggested_type: "unclassified", confidence: 0.42,
+    extracted: {}, xero_match: null, flags: ["Not an invoice — looks like council pre-application meeting notes."] },
+];
+
+// ============================================================================
+// Helpers
+// ============================================================================
+const fmt   = n => n == null ? "" : Number(n).toLocaleString("en-NZ", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const fmt2  = n => n == null ? "" : Number(n).toLocaleString("en-NZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = n => n == null ? "" : "$" + fmt(n);
+const pct   = (a, b) => b ? Math.min(100, (a / b) * 100) : 0;
+
+function computeLineTotals() {
+  // Adds derived fields to each budget line
+  for (const l of LINES) {
+    l.current_budget = (l.original || 0) + (l.variations || 0);
+    l.forecast_final = (l.invoiced || 0) + (l.ctc || 0);
+    l.variance       = l.current_budget - l.forecast_final;
+  }
+}
+computeLineTotals();
+
+function rollup() {
+  const nonContingency = LINES.filter(l => !l.is_contingency);
+  const original       = nonContingency.reduce((s, l) => s + l.original, 0);
+  const variations     = nonContingency.reduce((s, l) => s + l.variations, 0);
+  const current_budget = original + variations;
+  const invoiced       = nonContingency.reduce((s, l) => s + l.invoiced, 0);
+  const paid           = nonContingency.reduce((s, l) => s + l.paid, 0);
+  const ctc            = nonContingency.reduce((s, l) => s + l.ctc, 0);
+  const forecast_final = invoiced + ctc;
+  const variance       = current_budget - forecast_final;
+  const cont = LINES.find(l => l.is_contingency);
+  const contingency_remaining = cont ? cont.original + cont.variations : 0;
+  const contingency_pct       = cont && cont.original ? (contingency_remaining / cont.original) * 100 : 0;
+  const drawn = DRAWDOWNS.filter(d => d.status === "settled").reduce((s, d) => s + d.amount, 0);
+  const assembling = DRAWDOWNS.filter(d => d.status !== "settled").reduce((s, d) => s + d.amount, 0);
+  const pending_staging_total = STAGING.reduce((s, i) => s + (i.extracted?.total || 0), 0);
+  const unclaimed_invoices    = INVOICES.filter(i => !i.drawdown && i.status !== "rejected");
+  return { original, variations, current_budget, invoiced, paid, ctc, forecast_final, variance,
+           contingency_remaining, contingency_pct, drawn, assembling, pending_staging_total,
+           unclaimed_invoices };
+}
+
+const NAV = [
+  { id: "dashboard",   label: "Dashboard",        group: 1 },
+  { id: "cost",        label: "Cost plan",        group: 1 },
+  { id: "drawdowns",   label: "Drawdowns",        group: 1 },
+  { id: "claims",      label: "Payment claims",   group: 1 },
+  { id: "variations",  label: "Variations",       group: 1 },
+  { id: "programme",   label: "Programme",        group: 1 },
+  { id: "completion",  label: "Completion docs",  group: 1 },
+  { id: "invoices",    label: "Invoices",         group: 2, secondary: true },
+  { id: "approval",    label: "For approval",     group: 2, secondary: true, badgeFn: () => STAGING.length },
+];
+
+function renderNav(active) {
+  const groups = {};
+  for (const t of NAV) (groups[t.group] = groups[t.group] || []).push(t);
+  return Object.values(groups).map(g =>
+    `<div class="group">${g.map(t => {
+      const badge = t.badgeFn && t.badgeFn() ? `<span class="badge">${t.badgeFn()}</span>` : "";
+      const cls = [t.id === active ? "active" : "", t.secondary ? "secondary" : ""].join(" ");
+      return `<button class="${cls}" onclick="show('${t.id}')">${t.label}${badge}</button>`;
+    }).join("")}</div>`).join("");
+}
+
+function show(name) {
+  document.getElementById("nav").innerHTML = renderNav(name);
+  const el = document.getElementById("view");
+  el.innerHTML = VIEWS[name]();
+}
+
+// ============================================================================
+// Views
+// ============================================================================
+const VIEWS = {};
+
+// ---------- Dashboard ----------
+VIEWS.dashboard = () => {
+  const r = rollup();
+  const overspend = r.variance < 0;
+  return `
+    ${r.pending_staging_total ? `<div class="banner">Figures exclude ${STAGING.length} unapproved item(s) totalling $${fmt(r.pending_staging_total)} incl GST. Clear the queue to keep this view honest.</div>` : ""}
+    ${r.unclaimed_invoices.length ? `<div class="banner info">${r.unclaimed_invoices.length} approved invoice(s) not yet included in a drawdown — total $${fmt(r.unclaimed_invoices.reduce((s,i)=>s+i.subtotal,0))} sitting in DD-04 assembly.</div>` : ""}
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="k-label">Current budget</div><div class="k-val">$${fmt(r.current_budget)}</div><div class="k-sub">Original $${fmt(r.original)} + variations $${fmt(r.variations)}</div></div>
+      <div class="kpi"><div class="k-label">Invoiced to date</div><div class="k-val">$${fmt(r.invoiced)}</div><div class="k-sub">Paid $${fmt(r.paid)}</div></div>
+      <div class="kpi"><div class="k-label">Cost to complete</div><div class="k-val">$${fmt(r.ctc)}</div><div class="k-sub">Editable per line in Cost plan</div></div>
+      <div class="kpi ${overspend ? "danger" : "ok"}"><div class="k-label">Forecast final vs budget</div><div class="k-val">$${fmt(r.forecast_final)}</div><div class="k-sub">${overspend ? `Overspend $${fmt(-r.variance)}` : `Under budget $${fmt(r.variance)}`}</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Contingency</h2><span class="tag ${r.contingency_pct > 50 ? "tag-ok" : r.contingency_pct > 20 ? "tag-warn" : "tag-bad"}">${Math.round(r.contingency_pct)}% remaining</span></div>
+      <div class="breakdown">
+        <div class="cell"><div class="b-label">Pool</div><div class="b-val">$${fmt(PROJECT.contingency_pool)}</div></div>
+        <div class="cell"><div class="b-label">Drawn (via variations)</div><div class="b-val">$${fmt(PROJECT.contingency_pool - r.contingency_remaining)}</div></div>
+        <div class="cell"><div class="b-label">Remaining</div><div class="b-val">$${fmt(r.contingency_remaining)}</div></div>
+      </div>
+      <div style="margin-top: 10px" class="path">Recent draws: VO-001 Piling $28,500 · VO-003 Retaining wall $18,200 (pending) · VO-004 Buried tank $3,200 · VO-005 Barkers site attendance $8,500</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Drawdowns to funder</h2><span class="tag tag-info">3 settled · 1 assembling</span></div>
+      <div class="breakdown">
+        <div class="cell"><div class="b-label">Settled</div><div class="b-val">$${fmt(r.drawn)}</div></div>
+        <div class="cell"><div class="b-label">Assembling (DD-04)</div><div class="b-val">$${fmt(r.assembling)}</div></div>
+        <div class="cell"><div class="b-label">Total drawn or pending</div><div class="b-val">$${fmt(r.drawn + r.assembling)}</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Cost by phase</h2></div>
+      <table>
+        <tr><th>Phase</th><th class="num">Current budget</th><th class="num">Invoiced</th><th class="num">Cost to complete</th><th class="num">Forecast final</th><th>Progress</th></tr>
+        ${phaseRollup().map(p => {
+          const p1 = pct(p.invoiced, p.current_budget);
+          const p2 = pct(p.invoiced + p.ctc, p.current_budget);
+          const over = (p.invoiced + p.ctc) > p.current_budget;
+          return `<tr>
+            <td><b>${p.phase}</b></td>
+            <td class="num">$${fmt(p.current_budget)}</td>
+            <td class="num">$${fmt(p.invoiced)}</td>
+            <td class="num">$${fmt(p.ctc)}</td>
+            <td class="num" style="${over ? "color:var(--danger);font-weight:700" : ""}">$${fmt(p.invoiced + p.ctc)}</td>
+            <td><div class="bar-track">
+              <div class="bar-fill ${over ? "over" : ""}" style="width:${p2}%"></div>
+              <div class="bar-fill" style="position:absolute;top:0;left:0;width:${p1}%;opacity:.7"></div>
+            </div></td>
+          </tr>`;
+        }).join("")}
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Programme health</h2><span class="tag tag-warn">+14 days vs baseline</span></div>
+      <div class="path">Baseline: ${PROGRAMME_BASELINE}. Current: ${PROGRAMME_CURRENT}. Practical completion tracked from Dec 2026 → mid-Jan 2027. Drivers: piling (VO-001), buried tank (VO-004), council RFI on BC.</div>
+    </div>
+  `;
+};
+
+function phaseRollup() {
+  const map = new Map();
+  for (const l of LINES) {
+    if (l.is_contingency) continue;
+    const cur = map.get(l.phase) || { phase: l.phase, current_budget: 0, invoiced: 0, paid: 0, ctc: 0 };
+    cur.current_budget += l.current_budget;
+    cur.invoiced       += l.invoiced;
+    cur.paid           += l.paid;
+    cur.ctc            += l.ctc;
+    map.set(l.phase, cur);
+  }
+  return [...map.values()];
+}
+
+// ---------- Cost plan ----------
+VIEWS.cost = () => {
+  const groups = {};
+  for (const l of LINES) (groups[l.phase] = groups[l.phase] || []).push(l);
+  const phaseOrder = ["Design & consents","Statutory","Enabling","Construction","Project management","Contingency"];
+  const rowsHtml = phaseOrder.filter(p => groups[p]).map(p => {
+    const ls = groups[p];
+    const sum = ls.reduce((s, l) => ({
+      original: s.original + l.original, variations: s.variations + l.variations,
+      current:  s.current  + l.current_budget, invoiced: s.invoiced + l.invoiced,
+      paid: s.paid + l.paid, ctc: s.ctc + l.ctc, forecast: s.forecast + l.forecast_final,
+    }), { original:0, variations:0, current:0, invoiced:0, paid:0, ctc:0, forecast:0 });
+    return `<tr class="phase-row"><td colspan="2">${p}</td>
+      <td class="num">$${fmt(sum.original)}</td>
+      <td class="num">$${fmt(sum.variations)}</td>
+      <td class="num">$${fmt(sum.current)}</td>
+      <td class="num">$${fmt(sum.invoiced)}</td>
+      <td class="num">$${fmt(sum.ctc)}</td>
+      <td class="num">$${fmt(sum.forecast)}</td>
+      <td class="num">$${fmt(sum.current - sum.forecast)}</td>
+      <td></td></tr>` + ls.map(l => {
+      const over = l.forecast_final > l.current_budget;
+      const p1 = pct(l.invoiced, l.current_budget);
+      const p2 = pct(l.forecast_final, l.current_budget);
+      return `<tr>
+        <td><b>${l.code}</b></td>
+        <td>${l.desc}<div class="path">${l.party}</div></td>
+        <td class="num">$${fmt(l.original)}</td>
+        <td class="num" style="${l.variations !== 0 ? "color:var(--info);font-weight:600" : ""}">${l.variations >= 0 ? "+" : ""}$${fmt(l.variations)}</td>
+        <td class="num">$${fmt(l.current_budget)}</td>
+        <td class="num">$${fmt(l.invoiced)}<div class="path">paid $${fmt(l.paid)}</div></td>
+        <td class="num"><input class="num inline" value="${fmt(l.ctc)}" onchange="updateCtc('${l.code}', this.value)"></td>
+        <td class="num" style="${over ? "color:var(--danger);font-weight:700" : ""}">$${fmt(l.forecast_final)}</td>
+        <td class="num" style="${over ? "color:var(--danger);font-weight:700" : ""}">${(l.current_budget - l.forecast_final) >= 0 ? "" : "-"}$${fmt(Math.abs(l.current_budget - l.forecast_final))}</td>
+        <td><div class="bar-track">
+          <div class="bar-fill ${over ? "over" : ""}" style="width:${p2}%"></div>
+          <div class="bar-fill" style="position:absolute;top:0;left:0;width:${p1}%;opacity:.7"></div>
+        </div></td>
+      </tr>`;
+    }).join("");
+  }).join("");
+
+  return `
+    <div class="banner info">Editable cost-to-complete → drives the forecast column. Change a value, forecast + variance recalc live. Committing changes to the DB is the API job (endpoint to add).</div>
+    <div class="card">
+      <div class="card-h">
+        <h2>Cost plan — all budget lines</h2>
+        <div class="actions">
+          <button class="act">+ New budget line</button>
+          <button class="act ghost">Export CSV</button>
+        </div>
+      </div>
+      <table>
+        <tr>
+          <th>Code</th><th>Budget line</th>
+          <th class="num">Original</th><th class="num">Variations</th><th class="num">Current budget</th>
+          <th class="num">Invoiced</th><th class="num">Cost to complete</th>
+          <th class="num">Forecast final</th><th class="num">Variance</th>
+          <th>Progress</th>
+        </tr>
+        ${rowsHtml}
+      </table>
+    </div>
+  `;
+};
+
+function updateCtc(code, val) {
+  const l = LINES.find(x => x.code === code);
+  if (!l) return;
+  const n = Number(String(val).replace(/,/g,""));
+  if (isNaN(n)) return alert("Numbers only.");
+  l.ctc = n;
+  computeLineTotals();
+  show("cost");
+}
+
+// ---------- Drawdowns ----------
+VIEWS.drawdowns = () => {
+  const cards = DRAWDOWNS.map(d => {
+    const invs = INVOICES.filter(i => i.drawdown === d.code);
+    const included_total = invs.reduce((s, i) => s + i.subtotal, 0);
+    const assembling = d.status !== "settled";
+    return `<div class="card">
+      <div class="card-h">
+        <h2>${d.code} — ${d.period} <span class="tag ${assembling ? "tag-warn" : "tag-ok"}">${d.status}</span></h2>
+        <div class="actions">
+          ${assembling ? '<button class="act approve">Submit drawdown</button><button class="act">Add invoice</button>' : '<button class="act ghost">View submission</button>'}
+        </div>
+      </div>
+      <div class="breakdown">
+        <div class="cell"><div class="b-label">Drawn</div><div class="b-val">$${fmt(d.amount)}</div></div>
+        <div class="cell"><div class="b-label">Invoices included</div><div class="b-val">${invs.length}</div></div>
+        <div class="cell"><div class="b-label">${assembling ? "Drawn on" : "Settled"}</div><div class="b-val" style="font-size:14px">${d.drawn_on || "—"}</div></div>
+      </div>
+      <div class="path" style="margin: 10px 0">${d.note}</div>
+      <table class="sub-table">
+        <tr><th>Invoice</th><th>Supplier</th><th>Line</th><th>Date</th><th class="num">Excl GST</th><th>Ref</th></tr>
+        ${invs.length ? invs.map(i => `<tr>
+          <td>${i.number}</td><td>${i.party}</td><td>${i.line}</td><td>${i.date}</td>
+          <td class="num">$${fmt(i.subtotal)}</td>
+          <td>${i.claim ? `<span class="tag tag-info">${i.claim}</span>` : ""}${i.variation ? `<span class="tag tag-warn">${i.variation}</span>` : ""}</td>
+        </tr>`).join("") : '<tr><td colspan="6" class="empty">No invoices assigned yet.</td></tr>'}
+        ${invs.length ? `<tr><td colspan="4" style="text-align:right"><b>Included subtotal (excl GST)</b></td><td class="num"><b>$${fmt(included_total)}</b></td><td></td></tr>` : ""}
+      </table>
+    </div>`;
+  }).join("");
+
+  // Unassigned invoices
+  const unassigned = INVOICES.filter(i => !i.drawdown && i.status !== "rejected");
+  const unassignedTotal = unassigned.reduce((s, i) => s + i.subtotal, 0);
+
+  return `
+    <div class="banner ok">Duplicate-claim guard: an invoice can sit in exactly one drawdown. The register shows which drawdown each invoice went into on the Invoices tab.</div>
+    ${cards}
+    <div class="card">
+      <div class="card-h">
+        <h2>Approved invoices not yet in a drawdown</h2>
+        <span class="tag tag-warn">${unassigned.length} items · $${fmt(unassignedTotal)}</span>
+      </div>
+      <table class="sub-table">
+        <tr><th>Invoice</th><th>Supplier</th><th>Line</th><th>Date</th><th class="num">Excl GST</th><th>Assign to</th></tr>
+        ${unassigned.map(i => `<tr>
+          <td>${i.number}</td><td>${i.party}</td><td>${i.line}</td><td>${i.date}</td>
+          <td class="num">$${fmt(i.subtotal)}</td>
+          <td><select><option>DD-04 (assembling)</option><option>Hold for next</option></select></td>
+        </tr>`).join("")}
+      </table>
+    </div>
+  `;
+};
+
+// ---------- Payment claims ----------
+VIEWS.claims = () => {
+  const totClaimed   = CLAIMS.reduce((s, c) => s + c.claimed, 0);
+  const totCertified = CLAIMS.reduce((s, c) => s + c.certified, 0);
+  const totPaid      = CLAIMS.filter(c => c.paid).reduce((s, c) => s + c.certified, 0);
+  const pendingCount = CLAIMS.filter(c => c.ps_status === "assessing").length;
+
+  return `
+    <div class="banner ${pendingCount ? "" : "ok"}">${pendingCount
+      ? `${pendingCount} claim(s) in assessment. Payment Schedule (PS) must be issued within 20 working days of claim date under the Construction Contracts Act.`
+      : "All current claims assessed and certified."}</div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="k-label">Total claimed</div><div class="k-val">$${fmt(totClaimed)}</div></div>
+      <div class="kpi"><div class="k-label">Certified</div><div class="k-val">$${fmt(totCertified)}</div><div class="k-sub">Deducted $${fmt(totClaimed - totCertified)}</div></div>
+      <div class="kpi ok"><div class="k-label">Paid</div><div class="k-val">$${fmt(totPaid)}</div></div>
+      <div class="kpi warn"><div class="k-label">Awaiting payment</div><div class="k-val">$${fmt(totCertified - totPaid)}</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <h2>Kalmar Construction — main contract payment claims</h2>
+        <div class="actions"><button class="act">+ Log new claim</button></div>
+      </div>
+      <table>
+        <tr><th>Claim</th><th>Date</th><th class="num">Claimed</th><th class="num">Certified</th><th class="num">Deducted</th><th>Assessment</th><th>Drawdown</th><th>Status</th></tr>
+        ${CLAIMS.map(c => `<tr>
+          <td><b>${c.code}</b></td>
+          <td>${c.claim_date}<div class="path">${c.paid ? "Paid " + c.paid_date : "PS due " + (c.due || "—")}</div></td>
+          <td class="num">$${fmt(c.claimed)}</td>
+          <td class="num">$${fmt(c.certified)}</td>
+          <td class="num" style="${c.deducted ? "color:var(--warn)" : ""}">$${fmt(c.deducted)}</td>
+          <td>${c.note}</td>
+          <td>${c.drawdown ? `<span class="tag tag-info">${c.drawdown}</span>` : "—"}</td>
+          <td>
+            ${c.ps_status === "assessing" ? '<span class="tag tag-warn">assessing</span>' : '<span class="tag tag-ok">certified</span>'}
+            ${c.paid ? '<span class="tag tag-ok">paid</span>' : ""}
+          </td>
+        </tr>`).join("")}
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <h2>Certification workflow — PC-03 (assessing)</h2>
+        <div class="actions">
+          <button class="act">Attach assessor markup</button>
+          <button class="act">Issue Payment Schedule</button>
+          <button class="act approve">Certify & release for payment</button>
+        </div>
+      </div>
+      <div class="fields-grid">
+        <div><label>Claimed value</label><input value="$462,000" readonly></div>
+        <div><label>Assessed value</label><input value="$448,000"></div>
+        <div><label>Deduction reason</label><input value="Rework line-item queried"></div>
+        <div><label>Retention held</label><input value="$44,800"></div>
+        <div><label>Claim date</label><input value="2026-07-19" readonly></div>
+        <div><label>PS due (20 working days)</label><input value="2026-08-16" readonly></div>
+        <div><label>Certifier</label><input value="Ryan Hughes (Matvin PM)"></div>
+        <div><label>Cost-plan line</label><select><option>CON-01 · Main contract (Kalmar Construction)</option></select></div>
+      </div>
+      <div class="path">The certified figure is what flows into the invoice register + drawdown. Retention is tracked separately on the CON-01 line.</div>
+    </div>
+  `;
+};
+
+// ---------- Variations ----------
+VIEWS.variations = () => {
+  const totApproved = VARIATIONS.filter(v => v.status === "approved").reduce((s, v) => s + v.amount, 0);
+  const totPending  = VARIATIONS.filter(v => v.status === "pending").reduce((s, v) => s + v.amount, 0);
+  const fromCont    = VARIATIONS.filter(v => v.status === "approved" && v.source === "contingency").reduce((s, v) => s + v.amount, 0);
+  const addedBudget = VARIATIONS.filter(v => v.status === "approved" && v.source === "added_to_budget").reduce((s, v) => s + v.amount, 0);
+  const sourceTag = { contingency: '<span class="tag tag-warn">from contingency</span>', added_to_budget: '<span class="tag tag-info">added to budget</span>' };
+
+  return `
+    <div class="kpi-grid">
+      <div class="kpi"><div class="k-label">Approved variations</div><div class="k-val">$${fmt(totApproved)}</div><div class="k-sub">${VARIATIONS.filter(v => v.status === "approved").length} items</div></div>
+      <div class="kpi warn"><div class="k-label">From contingency</div><div class="k-val">$${fmt(fromCont)}</div><div class="k-sub">Pool draw</div></div>
+      <div class="kpi"><div class="k-label">Added to client budget</div><div class="k-val">$${fmt(addedBudget)}</div><div class="k-sub">Extension of scope</div></div>
+      <div class="kpi warn"><div class="k-label">Pending approval</div><div class="k-val">$${fmt(totPending)}</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <h2>Variation order register</h2>
+        <div class="actions"><button class="act">+ Raise variation</button></div>
+      </div>
+      <table>
+        <tr><th>VO</th><th>Description</th><th>Party</th><th>Cost-plan line</th><th class="num">Amount</th><th>Source</th><th>Raised</th><th>Instructed by</th><th>Status</th></tr>
+        ${VARIATIONS.map(v => `<tr>
+          <td><b>${v.code}</b></td>
+          <td>${v.desc}</td>
+          <td>${v.party}</td>
+          <td><span class="tag tag-neutral">${v.line}</span></td>
+          <td class="num">$${fmt(v.amount)}</td>
+          <td>${sourceTag[v.source]}</td>
+          <td>${v.raised}</td>
+          <td>${v.instructed_by}</td>
+          <td>${v.status === "approved" ? '<span class="tag tag-ok">approved</span>' : '<span class="tag tag-warn">pending</span>'}</td>
+        </tr>`).join("")}
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Raise a variation from an existing invoice</h2></div>
+      <p class="path" style="margin-bottom:10px">Any approved or staged invoice can be re-coded as a variation. Choose whether to draw from contingency or add to the client budget.</p>
+      <div class="fields-grid">
+        <div><label>Source invoice</label><select><option>PT-8901 · Piletech · $28,500</option><option>KAL-PC03 · Kalmar · $448,000 (part)</option></select></div>
+        <div><label>Cost-plan line</label><select><option>CON-02 · Piling (Piletech)</option></select></div>
+        <div><label>Variation description</label><input value="Additional piling — soft ground east side"></div>
+        <div><label>Instructed by</label><input value="Ryan Hughes (Matvin PM)"></div>
+        <div><label>Amount (excl GST)</label><input class="num" value="28,500"></div>
+        <div><label>Source</label><select><option>Contingency pool</option><option>Added to client budget</option></select></div>
+        <div><label>Related programme impact (days)</label><input class="num" value="14"></div>
+        <div style="display:flex;align-items:end"><button class="act approve">Raise VO-006</button></div>
+      </div>
+    </div>
+  `;
+};
+
+// ---------- Programme ----------
+VIEWS.programme = () => {
+  const scale = 100 / MONTHS.length;
+  const legend = `
+    <div class="path" style="display:flex;gap:24px;margin-bottom:12px">
+      <span><span style="display:inline-block;width:24px;height:6px;background:#c5cdd6;vertical-align:middle;margin-right:4px"></span> Baseline (rev A)</span>
+      <span><span style="display:inline-block;width:24px;height:6px;background:var(--action);vertical-align:middle;margin-right:4px"></span> Current — on/near baseline</span>
+      <span><span style="display:inline-block;width:24px;height:6px;background:var(--warn);vertical-align:middle;margin-right:4px"></span> Current — delayed</span>
+    </div>`;
+  const monthHeader = `<div class="prog-gantt"><div class="lbl"></div><div class="track" style="position:relative;background:none;border:none;height:16px">
+    ${MONTHS.map((m, i) => `<div style="position:absolute;left:${(i + 0.5) * scale}%;transform:translateX(-50%);font-size:10px;color:var(--ink-soft)">${m}</div>`).join("")}
+  </div></div>`;
+  const rows = ACTIVITIES.map(a => {
+    const bLeft  = a.base[0] * scale, bWidth = (a.base[1] - a.base[0]) * scale;
+    const cLeft  = a.curr[0] * scale, cWidth = (a.curr[1] - a.curr[0]) * scale;
+    const delayClass = a.delay > 0 ? " delay" : "";
+    return `<div class="prog-gantt">
+      <div class="lbl">${a.name}${a.delay ? ` <span class="tag tag-warn" style="margin-left:6px">+${a.delay}d</span>` : ""}</div>
+      <div class="track">
+        <div class="bar baseline" style="left:${bLeft}%;width:${bWidth}%"></div>
+        <div class="bar current${delayClass}" style="left:${cLeft}%;width:${cWidth}%" title="${a.note || ""}"></div>
+      </div>
+    </div>`;
+  }).join("");
+
+  const drivers = ACTIVITIES.filter(a => a.delay > 0 && a.note).map(a => `<li>${a.name} (+${a.delay} days) — ${a.note}</li>`).join("");
+
+  return `
+    <div class="banner">Practical completion moved from Dec 2026 → mid-Jan 2027. Net +14 days on the critical path. Non-critical activities absorb the rest.</div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="k-label">Programmes on file</div><div class="k-val">3</div><div class="k-sub">Rev A · B · C</div></div>
+      <div class="kpi warn"><div class="k-label">Net delay vs baseline</div><div class="k-val">+14d</div></div>
+      <div class="kpi"><div class="k-label">Original PC</div><div class="k-val">Dec 2026</div></div>
+      <div class="kpi warn"><div class="k-label">Current PC forecast</div><div class="k-val">Jan 2027</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <h2>Baseline vs current — bar-in-bar</h2>
+        <div class="actions">
+          <button class="act">Upload programme rev D</button>
+          <button class="act ghost">Compare A → B → C</button>
+        </div>
+      </div>
+      ${legend}
+      ${monthHeader}
+      ${rows}
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Delay drivers on critical path</h2></div>
+      <ul style="padding-left:20px">${drivers}</ul>
+      <div class="path" style="margin-top:8px">Delay drivers link to their variation (VO-001, VO-004) and to programme rev C. This is what you show WFT next month.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Programme revisions</h2></div>
+      <table>
+        <tr><th>Revision</th><th>Issued</th><th>Issued by</th><th>PC forecast</th><th>Net delay vs baseline</th><th>Notes</th></tr>
+        <tr><td>Rev A (baseline)</td><td>2026-02-14</td><td>Kalmar</td><td>2026-12-18</td><td>—</td><td>Baseline set at contract award</td></tr>
+        <tr><td>Rev B</td><td>2026-05-30</td><td>Kalmar</td><td>2026-12-24</td><td>+4 days</td><td>BC RFI absorbed within float</td></tr>
+        <tr><td><b>Rev C (current)</b></td><td>2026-07-08</td><td>Kalmar</td><td>2027-01-11</td><td>+14 days</td><td>Piling + buried tank push structure right</td></tr>
+      </table>
+    </div>
+  `;
+};
+
+// ---------- Completion docs ----------
+VIEWS.completion = () => {
+  const flat = COMPLETION.flatMap(g => g.items.map(i => ({...i, group: g.group})));
+  const total = flat.length;
+  const received = flat.filter(i => i.status === "received" || i.status === "granted").length;
+  const outstanding = flat.filter(i => i.status === "outstanding").length;
+  const notDue = flat.filter(i => i.status === "not_due").length;
+  const inProgress = flat.filter(i => i.status === "in_progress").length;
+  const badge = { received: "tag-ok", granted: "tag-ok", outstanding: "tag-bad", in_progress: "tag-warn", not_due: "tag-neutral" };
+
+  return `
+    <div class="kpi-grid">
+      <div class="kpi ok"><div class="k-label">Received / granted</div><div class="k-val">${received} / ${total}</div></div>
+      <div class="kpi warn"><div class="k-label">In progress</div><div class="k-val">${inProgress}</div></div>
+      <div class="kpi ${outstanding ? "danger" : "ok"}"><div class="k-label">Outstanding</div><div class="k-val">${outstanding}</div></div>
+      <div class="kpi"><div class="k-label">Not yet due</div><div class="k-val">${notDue}</div></div>
+    </div>
+
+    ${COMPLETION.map(g => `
+      <div class="card">
+        <div class="card-h">
+          <h2>${g.group}</h2>
+          <div class="actions"><button class="act">+ Add doc</button></div>
+        </div>
+        <div class="checklist">
+          ${g.items.map(i => `<div class="checkline">
+            <span class="tag ${badge[i.status]}">${i.status.replace("_"," ")}</span>
+            <div class="lbl">${i.name}<span class="path">${i.ref !== "—" ? "Ref " + i.ref : ""}${i.received ? " · received " + i.received : ""}${i.note ? " · " + i.note : ""}</span></div>
+            <button class="act ghost">${i.status === "received" || i.status === "granted" ? "View" : "Upload"}</button>
+          </div>`).join("")}
+        </div>
+      </div>`).join("")}
+  `;
+};
+
+// ---------- Invoices (demoted background view) ----------
+VIEWS.invoices = () => {
+  return `
+    <div class="banner info">Background register — the source of truth for what's been received. Coding to a budget line, raising as a variation, and assigning to a drawdown all happen from here.</div>
+    <div class="card">
+      <div class="card-h">
+        <h2>Invoice register</h2>
+        <div class="actions">
+          <div style="display:flex;gap:6px;align-items:center;font-size:12px">
+            Filter: <select style="width:140px"><option>All</option><option>Unpaid</option><option>Not in drawdown</option></select>
+          </div>
+          <button class="act ghost">Export CSV</button>
+        </div>
+      </div>
+      <table>
+        <tr><th>Invoice</th><th>Supplier</th><th>Date</th><th class="num">Excl GST</th><th class="num">Incl GST</th><th>Budget line</th><th>Drawdown</th><th>VO / Claim</th><th>Status</th></tr>
+        ${INVOICES.map(i => `<tr>
+          <td>${i.number}</td>
+          <td>${i.party}</td>
+          <td>${i.date}</td>
+          <td class="num">$${fmt(i.subtotal)}</td>
+          <td class="num">$${fmt(i.total)}</td>
+          <td><span class="tag tag-neutral">${i.line}</span></td>
+          <td>${i.drawdown ? `<span class="tag tag-info">${i.drawdown}</span>` : '<span class="tag tag-warn">unassigned</span>'}</td>
+          <td>${i.variation ? `<span class="tag tag-warn">${i.variation}</span>` : ""}${i.claim ? `<span class="tag tag-info">${i.claim}</span>` : ""}</td>
+          <td>${i.status === "paid" ? '<span class="tag tag-ok">paid</span>' : '<span class="tag tag-neutral">approved</span>'}</td>
+        </tr>`).join("")}
+      </table>
+    </div>
+  `;
+};
+
+// ---------- For approval (demoted background view) ----------
+VIEWS.approval = () => {
+  const cards = STAGING.map(item => {
+    const f = item.extracted || {};
+    const flags = item.flags.map(x => `<span class="flag">${x}</span>`).join("");
+    const xero = item.xero_match ? `<div class="${item.xero_match.includes("Matched") ? "note-ok" : "note-warn"}">${item.xero_match}</div>` : "";
+    if (item.suggested_type !== "invoice") {
+      return `<div class="card">
+        <span class="filename"><b>${item.filename}</b></span>
+        <div class="note-warn">Unclassified — link it manually or reject.</div>
+        ${flags}
+        <button class="act reject">Reject</button>
+      </div>`;
+    }
+    return `<div class="card">
+      <div class="card-h">
+        <span><b>${item.filename}</b><div class="path">invoice · agent confidence ${Math.round(item.confidence * 100)}%</div></span>
+      </div>
+      ${xero}${flags}
+      <div class="fields-grid">
+        <div><label>Supplier</label><input value="${item.suggested_party_id ? PARTY_NAME(item.suggested_party_id) : ""}"></div>
+        <div><label>Invoice number</label><input value="${f.invoice_number || ""}"></div>
+        <div><label>Invoice date</label><input value="${f.invoice_date || ""}"></div>
+        <div><label>Due date</label><input value="${f.due_date || ""}"></div>
+        <div><label>Subtotal</label><input class="num" value="${fmt2(f.subtotal)}"></div>
+        <div><label>GST</label><input class="num" value="${fmt2(f.gst)}"></div>
+        <div><label>Total</label><input class="num" value="${fmt2(f.total)}"></div>
+        <div><label>Budget line</label><select><option>— select —</option>${LINES.map(l => `<option>${l.code} · ${l.desc}</option>`).join("")}</select></div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;margin: 6px 0 10px">
+        <label style="display:flex;gap:6px;align-items:center;font-size:12px"><input type="checkbox"> Raise as variation</label>
+        <select style="width:180px"><option>Contingency pool</option><option>Added to client budget</option></select>
+      </div>
+      <button class="act approve">Approve into register</button>
+      <button class="act reject">Reject</button>
+    </div>`;
+  }).join("");
+  return `
+    <div class="banner">${STAGING.length} item(s) waiting. Approving now also lets you code to a budget line and optionally raise as a variation in one step.</div>
+    ${cards}
+  `;
+};
+
+const PARTY_MAP = { 1: "TDCG", 2: "CIVIX", 3: "Gibb & Ritchie", 4: "Barkers", 5: "Team Traffic", 6: "Stantec", 7: "Nova Flowtec" };
+function PARTY_NAME(id) { return PARTY_MAP[id] || ""; }
+
+show("dashboard");
+</script>
+</body>
+</html>
